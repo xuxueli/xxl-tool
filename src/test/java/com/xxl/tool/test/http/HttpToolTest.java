@@ -1,5 +1,6 @@
 package com.xxl.tool.test.http;
 
+import com.sun.net.httpserver.HttpServer;
 import com.xxl.tool.core.MapTool;
 import com.xxl.tool.http.HttpTool;
 import com.xxl.tool.http.client.HttpClientMethod;
@@ -19,12 +20,36 @@ import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.net.Proxy;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.concurrent.TimeUnit;
 
 public class HttpToolTest {
     private static final Logger logger = LoggerFactory.getLogger(HttpToolTest.class);
+
+    @Test
+    public void requestProxyTest() throws IOException {
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/", exchange -> {
+            // HTTP 代理请求携带完整 URL，直连请求只携带路径。
+            exchange.sendResponseHeaders(exchange.getRequestURI().isAbsolute() ? 201 : 200, -1);
+            exchange.close();
+        });
+        server.start();
+        try {
+            String url = "http://127.0.0.1:" + server.getAddress().getPort() + "/test";
+            Proxy proxy = new Proxy(Proxy.Type.HTTP, server.getAddress());
+            Assertions.assertEquals(201, HttpTool.createGet(url).proxy(proxy).execute().statusCode());
+            Assertions.assertEquals(200, HttpTool.createGet(url).proxy(Proxy.NO_PROXY).execute().statusCode());
+            Assertions.assertEquals(200, HttpTool.createGet(url).proxy(proxy).proxy(null).execute().statusCode());
+            Assertions.assertEquals(200, HttpTool.createGet(url).execute().statusCode());
+        } finally {
+            server.stop(0);
+        }
+    }
 
 
     // get 请求

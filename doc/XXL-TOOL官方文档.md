@@ -659,6 +659,11 @@ String response = httpResponse.response();    // 获取响应内容
 HttpResponse httpResponse = HttpTool.createGet("https://news.baidu.com/widget?ajax=json&id=ad").execute();
 String cookie = httpResponse.cookie("key");   // 获取服务端返回的 Cookie 信息
 
+// 5、为当前请求指定 HTTP 代理，传入 Proxy.NO_PROXY 可直连，传入 null 可恢复默认代理选择策略
+Proxy proxy = new Proxy(Proxy.Type.HTTP, new InetSocketAddress("127.0.0.1", 8080));
+HttpResponse proxyResponse = HttpTool.createGet("http://www.example.com/")
+        .proxy(proxy)
+        .execute();
 
 ```
 
@@ -1319,7 +1324,7 @@ trie.startsWith("app");
 - 9、【升级】升级多项依赖至较新版本；CI 构建 Actions 升级至较新版本；
 
 ### v2.6.1 Release Notes[ING]
-- 1、【TODO】HttpTool新增支持代理设置；
+- 1、【新增】HttpTool 支持通过 HttpRequest.proxy 设置单个请求的代理；
 
 
 ### TODO LIST

@@ -22,6 +22,7 @@ import com.xxl.tool.io.IOTool;
 import javax.net.ssl.*;
 import java.io.*;
 import java.net.HttpURLConnection;
+import java.net.Proxy;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
@@ -65,6 +66,8 @@ public class HttpRequest {
     private ContentType contentType = ContentType.JSON;     // Content-Type
     private Map<String, String> headers;                    // 存储请求头
     private Map<String, String> cookies;                    // Cookie（需要格式转换）
+    /** 当前请求的代理，null 表示使用 JDK 默认代理选择策略。 */
+    private Proxy proxy;
     private int connectTimeout = 3 * 1000;                  // 连接超时时间，单位：ms
     private int readTimeout = 3 * 1000;                     // 读取超时时间，单位：ms
     private boolean useCaches = false;                      // 是否使用缓存
@@ -227,6 +230,17 @@ public class HttpRequest {
 
         // set
         this.cookies.put(key, value);
+        return this;
+    }
+
+    /**
+     * 设置当前请求的代理
+     *
+     * @param proxy 代理配置，传入 {@link Proxy#NO_PROXY} 表示直连，传入 null 恢复 JDK 默认代理选择策略
+     * @return this
+     */
+    public HttpRequest proxy(Proxy proxy) {
+        this.proxy = proxy;
         return this;
     }
 
@@ -648,7 +662,7 @@ public class HttpRequest {
 
             // open conection
             URL finalUrlURL = new URL(finalUrl);
-            connection = (HttpURLConnection) finalUrlURL.openConnection();
+            connection = (HttpURLConnection) (proxy == null ? finalUrlURL.openConnection() : finalUrlURL.openConnection(proxy));
 
             // default: trust-https
             if (isHttps(finalUrl)) {
